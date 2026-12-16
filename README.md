@@ -109,6 +109,13 @@ CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarg
 - `ui-cua.enabled` 由本 bundle 设为 `true`（与在插件页手动开启等价），但 **“允许请求使用系统鼠标和键盘”默认关闭**：`blockSystemInput` 保持默认 `true`，模型只能使用窗口消息/后台输入，并可在 CUA 设置页看到该开关。需要系统键鼠时由用户在“插件 → 自动电脑操作”里手动开启。
 - 应用访问授权仍由内置 `dsh-cua` 权限流程控制：首次选择应用会在对话中弹出允许/拒绝卡片；插件不会预置应用授权、不会写入凭据或权限存储。
 
+### 关于“后台操作 / 不抢操作”
+
+- 默认是**窗口级后台操作**：provider 读取目标窗口的 UI Automation 树、截取指定窗口，并优先用 UIA 的 `Invoke`/`Value` 等模式，或向目标窗口 `PostMessage` 发送键盘/鼠标消息。`useSystemInput` 省略或为 `false` 时不会移动真实鼠标指针、不会抢占系统键盘焦点；`blockSystemInput` 为 `true` 时模型甚至不能请求系统输入。
+- 例外：`useSystemInput: true` 会使用系统键鼠队列（`SendInput`），要求目标窗口位于前台，可能干扰你正在进行的操作；`app.activate()`、`window.show()`、`launchApp()` 等动作也可能改变前台或窗口状态。UWP 键盘、UWP/WPF/WinUI 鼠标可能不接受后台消息，需要 UIA 动作或前台输入。
+- **这不是 WSL 带来的隔离**：helper 仍然运行在同一个 Windows 用户会话/桌面。无论 DSH 原生跑在 Windows 还是 WSL，是否“不抢操作”取决于 provider 的输入方式（UIA/PostMessage vs 系统输入）和你的授权设置，而不是 DSH 放在 WSL 里。WSL 的作用是让 Linux 中的 DSH 通过 interop 调用 Windows helper。
+- 为降低干扰：保持 `blockSystemInput` 开启；优先使用 `getAccessibilityTree()` + `invoke()`/`setValue()`；确需坐标点击或前台输入时再显式开启系统键鼠，并避开自己正在使用目标窗口的时段。
+
 ## 配置项
 
 `cua-wsl-helper` 行支持可选配置（默认值即可用）：
@@ -149,6 +156,20 @@ node --check lib/*.js test/*.mjs
 ```
 
 测试不调用 Windows，只覆盖 WSL 检测、查询结果校验、清单验证、缓存首次复制/幂等复用/损坏修复/哈希变化等纯逻辑。完整环境（Windows interop、真实 DSH）的验证步骤见 [AGENTS.md](AGENTS.md) 与 [docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)。
+
+## 仓库与部署副本
+
+本仓库是唯一真实源；DSH 树内的部署副本（如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`）只是镜像，不要直接修改。每次修改流程：
+
+1. 在本仓库修改并运行测试/检查；
+2. `git add` 与 `git commit`（本仓库配置了 GitHub 公开备份，可推送到 `origin`）；
+3. 把仓库工作树同步到部署副本（排除 `.git`）：
+
+   ```sh
+   rsync -a --delete --exclude .git ./ <DSH_VERSION_TREE>/plugins/dsh-cua-wsl/
+   ```
+
+4. 在部署环境复核（`dsh --profile web --dump-config`，必要时做真实 WSL/Windows 冒烟）。
 
 ## 上游依赖与维护点
 

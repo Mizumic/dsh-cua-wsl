@@ -28,7 +28,7 @@
 2. **不修改 DSH runtime**：需要 DSH 运行时能力时通过 peer 依赖 / runtime resolution / Cordis 服务；不要复制或改写 `@deepseek-ai/*` 包，不要写死其绝对安装路径。
 3. **路径与配置**：仓库内不写死个人主目录或机器绝对路径；配置示例用相对路径、`$DSH_HOME`、`%LOCALAPPDATA%` 或环境变量。文档与日志不泄露用户名、Windows 桌面应用清单、截图等内容。
 4. **隐私与凭据**：不把 API key、token、密码、cookie、私钥、带凭据的 Git URL 写入代码、日志、文档、测试或 commit；测试/文档只记结果与状态，不记用户桌面内容。
-5. **发布与 Git**：不要在未获用户明确指令时执行 `git push`、强推、创建 GitHub 仓库、`npm publish`、打 tag 或发布 release；不要改写已发布历史。本地 commit 可作为版本备份，但公开操作必须经用户确认。
+5. **发布与 Git**：本仓库已由用户创建为 GitHub 公开仓库并作为代码版本备份；日常修改在本地提交后可推送到已配置的 `origin`。不得强推、改写已发布历史、创建其他公开仓库或执行 `npm publish`/发布 release，除非用户明确要求；推送前必须完成脱敏检查。
 6. **不干扰生产 DSH**：不要重启、终止用户的生产 DSH 实例；部署/验证优先使用隔离环境或由用户手动重启。若 HMR 正在运行，修改 profile 配置可能自动生效，改动前说明影响。
 7. **缓存预置行为**：必须校验 `cua-helper.json` 与所有清单文件 sha256；保持首次 staging + 原子改名、已有目录逐文件原子修复、完整文件复用、exe `chmod 0755`。不要删除同目录运行时文件（如 `dsh-cua-windows.log`），不要自动清理其他 sha256 缓存目录，不要写入半文件。
 8. **与上游保持一致**：`lib/index.js` 的 PowerShell 查询脚本、缓存目录（`%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256(exe)>\`）必须与 `@deepseek-ai/dsh-cua-windows` 的 `prepareWsl()` / `retainWslHelper()` 一致；升级 DSH 后先读上游源码再改。
@@ -59,12 +59,29 @@ npm pack --dry-run
 5. 第二次启动应复用缓存（`reused`），不重复写入；
 6. 非 WSL 平台（普通 Linux、win32、darwin）应跳过整个 bundle 层；可在 DSH `dsh-app-boot` 中核对 `assertBundlePlatform(['wsl'], ...)` 行为。
 
-修改本仓库后，如果本机部署了 DSH 树内副本（例如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`），需要把变更同步到该部署副本并重新验证；部署副本不是另一个独立版本。修改插件 manifest 的 DSH 兼容范围前，先核对实际运行的 DSH 版本并用真实 DSH 启动/dump-config 验证。
+### 4.1 真实源与同步流程（硬性）
+
+**本仓库是唯一真实源；DSH 树内的部署副本（例如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`）只是镜像，不要直接修改部署副本。**
+
+每次修改按以下顺序执行：
+
+1. 只在本仓库修改，运行本地测试/检查（`npm test`、`node --check`、涉及打包时 `npm pack --dry-run`，以及路径/凭据脱敏扫描）；
+2. 检查 `git diff` 与 `git status`，在本地提交 git（清晰的 commit message；不要提交临时文件或敏感信息）；
+3. 将仓库工作树同步到部署副本（排除 `.git`），例如：
+
+   ```sh
+   rsync -a --delete --exclude .git ./ <DSH_VERSION_TREE>/plugins/dsh-cua-wsl/
+   ```
+
+4. 在部署环境复核（至少 `dsh --profile web --dump-config` 无告警；按需按上节做真实 WSL/Windows 冒烟）。不要重启或终止用户的生产实例，除非用户明确要求；
+5. 本仓库作为 GitHub 公开备份，提交后可推送当前分支到已配置的 `origin`；如推送失败，不要强推，记录原因并告知用户。
+
+如果发现部署副本被直接改动，把改动回迁到本仓库并提交，再用仓库覆盖同步。修改插件 manifest 的 DSH 兼容范围前，先核对实际运行的 DSH 版本并用真实 DSH 启动或 `--dump-config` 验证。
 
 ## 5. 版本与发布
 
 - 版本遵循 SemVer：破坏性行为、上游兼容范围变化 → 升 minor 或 major（0.x 阶段仍以 CHANGELOG 说明）；兼容修复/文档 → patch。
-- 每次公开变更同步更新 `CHANGELOG.md` 与 `package.json.version`。
+- 代码/行为/兼容性变更同步更新 `CHANGELOG.md` 与 `package.json.version`；纯文档或流程变更记录在 `CHANGELOG.md` 的 `Unreleased` 即可，不强制改版本号。
 - `engines.dsh` 使用当前验证版本为下界并保留 prerelease（例如 `>=0.3.0-rc.2 <0.4.0-0`）；不要把未验证的 DSH 版本写进兼容范围。
 - 发布前检查：`npm test`、`node --check`、`npm pack --dry-run` 核对文件清单、路径/密钥审计（扫描用户主目录绝对路径与凭据特征）、`git status` 干净；提交并创建 `vX.Y.Z` tag 需用户确认是否推送。
 - `git push`、创建 GitHub 仓库、`npm publish` 只在用户明确要求时执行。

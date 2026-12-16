@@ -2,6 +2,13 @@
 
 本项目的显著变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Changed
+
+- 文档补充“后台操作 / 不抢操作”的边界说明：默认窗口级 UIA/PostMessage 不移动真实指针、不抢焦点，但系统输入（`useSystemInput`）、激活/显示/启动动作可能影响前台，且这不是 WSL 本身的隔离。
+- `AGENTS.md` 与 README 明确：本地仓库是唯一真实源，每次修改先提交 git，再同步到 DSH 树内部署副本并在部署环境复核。
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
