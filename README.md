@@ -18,29 +18,6 @@
 
 仓库：<https://github.com/Mizumic/dsh-cua-wsl> · 验证记录：[docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)
 
-## 给 Agent
-
-如果你是被要求安装、启用或验证本插件的 DSH Agent，先读这一节：
-
-- **目标**：在 WSL 中的 DSH Web profile 启用内置 Windows CUA，并确认 helper 缓存正常。**不要**修改 DSH `runtime/`，**不要**在 Windows 安装 Node/DSH/Python，**不要**绕过应用授权或系统键鼠开关。
-- **前置检查**：确认 Host 是 WSL（`uname -r` 含 `microsoft` 或存在 `WSL_DISTRO_NAME`/`WSL_INTEROP`）、DSH 版本满足上方[兼容性](#兼容性)、`powershell.exe` 与 `wslpath` 可用、DSH runtime 中存在 `@deepseek-ai/dsh-cua-windows`。不满足就先报告，不要猜测或改用安装 Windows DSH 的方案。
-- **安装**：优先用 DSH 插件管理器安装本仓库目录（`plugin_manager install_bundle('<本仓库绝对路径>')`，或 Web 插件页“添加插件 → 本地目录”）。无法使用时按下方[安装](#安装)手动配置相对 `link:`。如果你要修改本仓库：按 [AGENTS.md](AGENTS.md) 先测试、更新版本号与 `CHANGELOG.md`、提交并打 `vX.Y.Z` tag，再推送到 `origin` 并同步部署副本；部署副本只是镜像，不要直接改它。
-- **验证**（优先只读）：
-  1. 在仓库运行 `node --test test/*.test.mjs`（全部通过）与 `node --check lib/*.js test/*.mjs`；
-  2. 用 `dsh --profile web --dump-config` 确认 exit 0 且 stderr 为空：`ui-cua` 为 `disabled: false` / `enabled: true`，`cua-windows` 位于 `cua-runtime` group 内且 `disabled: false`、`inject` 包含 `cuaWslHelper`，`cua-wsl-helper` 行存在；
-  3. 只有在用户明确确认后才重启或重载 DSH；不要重启、终止正在运行的生产实例；
-  4. 激活后调用 `cua.getCapabilities()` 应返回 `platform: 'windows'`，`cua.listApps()` 可用；检查 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\` 下有 40 个 helper 文件且 `cua-helper.json` 的 39 个文件 sha256 匹配，`dsh-cua-windows.log` 出现新的启动记录；
-  5. 应用选择、截图、点击/输入等需要用户授权；首次选择应用会弹出授权卡片，由用户确认。不要自动打开“允许请求使用系统鼠标和键盘”。
-- **失败处理**：按下方[排障](#排障)检查；仍无法继续时报告具体错误与证据，不要静默修改 `runtime/` 或改成安装 Windows DSH。
-
-### 给 Agent 的一键命令
-
-把下面这段直接复制发给 DSH Agent（Agent 需要能访问 GitHub 或本仓库目录）：
-
-```text
-请按 https://github.com/Mizumic/dsh-cua-wsl 的 README「给 Agent」一节，把 dsh-cua-wsl 安装并启用为当前 WSL 上 DSH Web profile 的本地 bundle，然后按其中的验证清单确认 CUA 可用并汇报结果。先阅读 README、AGENTS.md 与排障说明；不要修改 DSH runtime，不要在 Windows 安装 Node/DSH/Python，不要绕过应用授权或系统键鼠开关，未经我确认不要重启或终止正在运行的生产实例。
-```
-
 ## 它做了什么
 
 DSH 0.3.0-rc.2 的 `dsh-web-app` bundle 已内置 CUA 行（`@deepseek-ai/dsh-web-app/cua.patch.yml`）：
@@ -66,6 +43,29 @@ DSH 0.3.0-rc.2 的 `dsh-web-app` bundle 已内置 CUA 行（`@deepseek-ai/dsh-we
 `cua-provider-registry`、`frame-forwarding`、`app-cast`、`cua-animations` 等行保持内置 bundle 的配置，由 `cuaEnabled` 一并挂载。在 WSL Web 宿主上：`cua-animations` 没有 Linux 原生产物会自动空转；预览/动画所依赖的 Desktop shared texture 不存在，因此浏览器侧不会提供实时窗口预览。这些行不阻塞 CUA provider。若不需要它们，可在 profile 的 patch 中按 id 显式 `disabled: true`。
 
 ## 安装
+
+### 给 Agent
+
+如果你是被要求安装、启用或验证本插件的 DSH Agent，先读这一节：
+
+- **目标**：在 WSL 中的 DSH Web profile 启用内置 Windows CUA，并确认 helper 缓存正常。**不要**修改 DSH `runtime/`，**不要**在 Windows 安装 Node/DSH/Python，**不要**绕过应用授权或系统键鼠开关。
+- **前置检查**：确认 Host 是 WSL（`uname -r` 含 `microsoft` 或存在 `WSL_DISTRO_NAME`/`WSL_INTEROP`）、DSH 版本满足上方[兼容性](#兼容性)、`powershell.exe` 与 `wslpath` 可用、DSH runtime 中存在 `@deepseek-ai/dsh-cua-windows`。不满足就先报告，不要猜测或改用安装 Windows DSH 的方案。
+- **安装**：优先用 DSH 插件管理器安装本仓库目录（`plugin_manager install_bundle('<本仓库绝对路径>')`，或 Web 插件页“添加插件 → 本地目录”）。无法使用时按本节下方的手动步骤配置相对 `link:`。如果你要修改本仓库：按 [AGENTS.md](AGENTS.md) 先测试、更新版本号与 `CHANGELOG.md`、提交并打 `vX.Y.Z` tag，再推送到 `origin` 并同步部署副本；部署副本只是镜像，不要直接改它。
+- **验证**（优先只读）：
+  1. 在仓库运行 `node --test test/*.test.mjs`（全部通过）与 `node --check lib/*.js test/*.mjs`；
+  2. 用 `dsh --profile web --dump-config` 确认 exit 0 且 stderr 为空：`ui-cua` 为 `disabled: false` / `enabled: true`，`cua-windows` 位于 `cua-runtime` group 内且 `disabled: false`、`inject` 包含 `cuaWslHelper`，`cua-wsl-helper` 行存在；
+  3. 只有在用户明确确认后才重启或重载 DSH；不要重启、终止正在运行的生产实例；
+  4. 激活后调用 `cua.getCapabilities()` 应返回 `platform: 'windows'`，`cua.listApps()` 可用；检查 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\` 下有 40 个 helper 文件且 `cua-helper.json` 的 39 个文件 sha256 匹配，`dsh-cua-windows.log` 出现新的启动记录；
+  5. 应用选择、截图、点击/输入等需要用户授权；首次选择应用会弹出授权卡片，由用户确认。不要自动打开“允许请求使用系统鼠标和键盘”。
+- **失败处理**：按下方[排障](#排障)检查；仍无法继续时报告具体错误与证据，不要静默修改 `runtime/` 或改成安装 Windows DSH。
+
+#### 给 Agent 的一键命令
+
+把下面这段直接复制发给 DSH Agent（Agent 需要能访问 GitHub 或本仓库目录）：
+
+```text
+请按 https://github.com/Mizumic/dsh-cua-wsl 的 README「给 Agent」一节，把 dsh-cua-wsl 安装并启用为当前 WSL 上 DSH Web profile 的本地 bundle，然后按其中的验证清单确认 CUA 可用并汇报结果。先阅读 README、AGENTS.md 与排障说明；不要修改 DSH runtime，不要在 Windows 安装 Node/DSH/Python，不要绕过应用授权或系统键鼠开关，未经我确认不要重启或终止正在运行的生产实例。
+```
 
 ### 从本地目录（当前推荐）
 

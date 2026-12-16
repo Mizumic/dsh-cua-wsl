@@ -2,6 +2,12 @@
 
 本项目的显著变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] - 2026-12-16
+
+### Changed
+
+- README 将「给 Agent」与「给 Agent 的一键命令」移入「安装」一节（作为安装章节开头的子节），使 Agent 安装说明与安装步骤放在一起。
+
 ## [0.1.2] - 2026-12-16
 
 ### Added
