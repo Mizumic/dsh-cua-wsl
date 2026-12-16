@@ -79,3 +79,8 @@ helperLogTail:
   docs/validation-2026-12-16.log, docs/validation-2026-12-16.md,
   icon.svg, lib/helper-cache.js, lib/index.js,
   locale/en.json, locale/zh.json, package.json
+
+## 对抗性审查后的加固复测（2026-12-16）
+- node --test test/*.test.mjs：12/12 通过（新增：清单外文件、symlink payload、symlink 缓存替换/目录拒绝、已中止信号）。
+- node --check lib/index.js lib/helper-cache.js test/helper-cache.test.mjs：通过。
+- 对抗性审查结论：无 High/安全阻断；0.1.0 可发布；残余性能项（启动重复 Windows 查询、文件阶段整体超时）不影响发布。

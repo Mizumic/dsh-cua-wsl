@@ -52,7 +52,7 @@ npm pack --dry-run
 
 需要真实 WSL/Windows 环境时的验证清单（需用户配合授权）：
 
-1. 启动日志出现 `dsh-cua-wsl: Windows CUA helper cache created|reused|repaired at ... (40 files, helper sha256 ...)`；
+1. 启动日志出现 `dsh-cua-wsl: Windows CUA helper cache created|reused|repaired (... files, helper sha256 ...)`；
 2. `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256(exe)>\` 下有 40 个 helper 文件，`cua-helper.json` 的 39 个文件 sha256 匹配；
 3. 运行中的 DSH Web 中调用 `cua.getCapabilities()`（`platform: windows`）和 `cua.listApps()`；
 4. 在用户授权下对记事本完成窗口选择、截图和一次安全文本输入/点击；

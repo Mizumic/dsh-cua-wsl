@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, lstat, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -196,6 +196,77 @@ test('a changed helper executable populates a new digest directory and leaves th
     assert.equal(sha256(await readFile(before.helperPath)), sha256(oldHelper))
     assert.equal(sha256(await readFile(after.helperPath)), sha256(upgraded[HELPER_EXECUTABLE]))
     assert.equal(sha256(await readFile(join(after.directory, 'CuaProtocol.dll'))), sha256(upgraded['CuaProtocol.dll']))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('inspectHelperSource rejects payload files that are not listed in the manifest', async () => {
+  const { root, sourceDir } = await freshFixture()
+  try {
+    await writeFile(join(sourceDir, 'unexpected.dll'), 'extra')
+    await assert.rejects(
+      inspectHelperSource(sourceDir, { architecture: 'x64' }),
+      /contains files not listed in cua-helper\.json: unexpected\.dll/u,
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('inspectHelperSource rejects symlinked payload entries', async () => {
+  const { root, sourceDir, files } = await freshFixture()
+  try {
+    const target = join(root, 'target.dll')
+    await writeFile(target, files['CuaProtocol.dll'])
+    await rm(join(sourceDir, 'CuaProtocol.dll'))
+    await symlink(target, join(sourceDir, 'CuaProtocol.dll'))
+    await assert.rejects(inspectHelperSource(sourceDir, { architecture: 'x64' }), /not a regular file/u)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('prepareHelperCache replaces a symlinked cache file and rejects a symlinked cache directory', async () => {
+  const { root, sourceDir, cacheBaseDirectory, files, manifest } = await freshFixture()
+  try {
+    const first = await prepareHelperCache({ sourceDir, cacheBaseDirectory, architecture: 'x64' })
+    const outside = join(root, 'outside.dll')
+    await writeFile(outside, files['CuaProtocol.dll'])
+    const cachedDll = join(first.directory, 'CuaProtocol.dll')
+    await rm(cachedDll)
+    await symlink(outside, cachedDll)
+
+    const repaired = await prepareHelperCache({ sourceDir, cacheBaseDirectory, architecture: 'x64' })
+    assert.deepEqual(repaired.repaired, ['CuaProtocol.dll'])
+    const repairedInfo = await lstat(cachedDll)
+    assert.equal(repairedInfo.isSymbolicLink(), false)
+    assert.equal(repairedInfo.isFile(), true)
+    assert.equal(sha256(await readFile(outside)), sha256(files['CuaProtocol.dll']))
+
+    const otherBase = join(root, 'cache2')
+    const elsewhere = join(root, 'elsewhere')
+    await mkdir(otherBase, { recursive: true })
+    await mkdir(elsewhere, { recursive: true })
+    await symlink(elsewhere, join(otherBase, manifest.sha256))
+    await assert.rejects(
+      prepareHelperCache({ sourceDir, cacheBaseDirectory: otherBase, architecture: 'x64' }),
+      /exists but is not a plain directory/u,
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('prepareHelperCache rejects an already aborted signal', async () => {
+  const { root, sourceDir, cacheBaseDirectory } = await freshFixture()
+  try {
+    const controller = new AbortController()
+    controller.abort()
+    await assert.rejects(
+      prepareHelperCache({ sourceDir, cacheBaseDirectory, architecture: 'x64', signal: controller.signal }),
+      error => error?.name === 'AbortError',
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }

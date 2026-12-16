@@ -72,7 +72,7 @@ dsh plugin --profile web add dsh-cua-wsl
 首次加载后日志应出现一行：
 
 ```text
-dsh-cua-wsl: Windows CUA helper cache created|reused|repaired at <wsl-cache-dir>/<sha256> (40 files, helper sha256 88ec116e…)
+dsh-cua-wsl: Windows CUA helper cache created|reused|repaired (40 files, helper sha256 88ec116e…)
 ```
 
 ### 停用与卸载
@@ -144,6 +144,12 @@ CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarg
 4. 若启动日志报 `cannot read helper manifest`，检查 `@deepseek-ai/dsh-cua-windows/native/bin/win-<arch>/` 是否随包完整安装；
 5. 若报 WSL 查询失败，检查 `powershell.exe` 是否在 `PATH`、WSL 是否禁用 interop、PowerShell 执行策略是否阻止命令。
 
+## 性能与校验边界
+
+- 每次插件加载/重载会调用一次 `powershell.exe` + 一次 `wslpath`；内置 `cua-windows` provider 的 `prepareWsl()` 随后还会再查询一次，因此启动会比原生 Windows 多一次 Windows interop 往返。缓存命中时只校验 40 个 helper 文件（约数 MB），不复制；首次创建或损坏修复时才写入。
+- `cua-helper.json` 的 sha256 校验用于发现安装不完整/文件不一致，**不是独立签名验证**；helper 的 Authenticode 由 Windows 执行策略处理。
+- 普通启动日志只记录状态、文件数与 helper sha256，不打印包含 Windows 用户名的完整缓存路径。
+
 ## 开发与测试
 
 要求 Node.js 满足上表版本（本仓库在 Node `v24.22.3` 验证）：
@@ -155,7 +161,7 @@ node --test test/*.test.mjs
 node --check lib/*.js test/*.mjs
 ```
 
-测试不调用 Windows，只覆盖 WSL 检测、查询结果校验、清单验证、缓存首次复制/幂等复用/损坏修复/哈希变化等纯逻辑。完整环境（Windows interop、真实 DSH）的验证步骤见 [AGENTS.md](AGENTS.md) 与 [docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)。
+测试不调用 Windows，只覆盖 WSL 检测、查询结果校验、清单/严格文件集验证、symlink 防护、缓存首次复制/幂等复用/损坏修复/哈希变化、中止信号等纯逻辑。完整环境（Windows interop、真实 DSH）的验证步骤见 [AGENTS.md](AGENTS.md) 与 [docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)。
 
 ## 仓库与部署副本
 
