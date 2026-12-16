@@ -1,0 +1,11 @@
+node_modules/
+.scratch/
+coverage/
+*.tgz
+*.tmp
+*.log
+!docs/*.log
+.DS_Store
+.env
+.env.*
+!.env.example

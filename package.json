@@ -1,0 +1,63 @@
+{
+  "name": "dsh-cua-wsl",
+  "version": "0.1.0",
+  "description": "Enable the built-in Windows Computer Use provider on a WSL DSH host by prepopulating its multi-file native helper cache from WSL.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "computer-use",
+    "cua",
+    "wsl",
+    "windows"
+  ],
+  "homepage": "https://github.com/Mizumic/dsh-cua-wsl#readme",
+  "bugs": {
+    "url": "https://github.com/Mizumic/dsh-cua-wsl/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mizumic/dsh-cua-wsl.git"
+  },
+  "license": "MIT",
+  "author": "Mizumic",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "wsl"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0",
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-cua-windows": ">=0.3.0-rc.2 <0.4.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

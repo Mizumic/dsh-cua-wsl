@@ -1,0 +1,30 @@
+# dsh-cua-wsl bundle patch: run the built-in Windows Computer Use provider
+# from a WSL DSH host, using only the Windows native helper payload that
+# @deepseek-ai/dsh-cua-windows already ships.
+#
+# The bundle declares dsh.bundle.platforms: ["wsl"], so the launcher skips this
+# whole layer on every non-WSL Host. The row guards below are defense in depth.
+#
+# Row ids match the built-in dsh-web-app rows so profile patches keep working:
+#   ui-cua        enables the generic Computer Use UI/preferences and provides
+#                 `cuaEnabled`; its `enabled` switch is false by default.
+#   cua-windows   is disabled outside native win32 by dsh-web-app; on WSL the
+#                 provider itself supports WSL, but it expects its directory of
+#                 DLLs to exist beside the cached executable. Injecting
+#                 `cuaWslHelper` makes the provider wait for dsh-cua-wsl to
+#                 prepopulate that cache before the provider prepares its path.
+- insert:
+    - id: cua-wsl-helper
+      name: 'dsh-cua-wsl'
+      disabled: !!js "process.platform !== 'linux'"
+
+- id: ui-cua
+  disabled: false
+  config:
+    enabled: true
+
+- id: cua-windows
+  disabled: false
+  inject: [cuaEnabled, cuaWslHelper]
+  config:
+    agentPreset: ptc

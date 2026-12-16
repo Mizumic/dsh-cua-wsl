@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL Computer Use (Windows helper)",
+    "description": "Enables the built-in Windows Computer Use provider on a WSL host by prepopulating the Windows native helper cache under %LOCALAPPDATA%\\DeepSeekHarness\\cua. Only active on WSL; requires Windows interop, powershell.exe, and wslpath. Application access and system keyboard or mouse input still require explicit user approval."
+  }
+}

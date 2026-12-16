@@ -1,0 +1,26 @@
+# Changelog
+
+本项目的显著变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [0.1.0] - 2026-12-16
+
+### Added
+
+- 首个公开版本：面向 DSH `0.3.0-rc.2` 的本地 bundle `dsh-cua-wsl`。
+- 在 WSL 中复用内置 `ui-cua` 与 `cua-windows` provider，通过 `dsh.bundle.platforms: ["wsl"]` 限定仅 WSL 生效。
+- 通过 `powershell.exe` 与 `wslpath` 查询 Windows 架构与 `LocalAppData`，校验 `cua-helper.json` 及全部 helper 文件后，把 40 个文件的 payload 预置到 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256(exe)>\`。
+- 缓存预置支持首次原子发布、幂等复用、逐文件损坏修复、sha256 变化时自动使用新目录，并保留并行运行的 helper 日志。
+- 插件通过 `cuaWslHelper` 服务让内置 `cua-windows` provider 等待缓存就绪后再启动；不修改 DSH `runtime/` 下的任何包。
+- 补充 `locale/en.json`、`locale/zh.json` 展示元数据、原创 `icon.svg`、`LICENSE`、`CHANGELOG.md`、`AGENTS.md` 与验证记录。
+
+### Verified
+
+- 单元测试 8/8；真实 payload 首次预置、幂等复用与升级 hash 新目录验证。
+- 非 WSL（普通 Linux、win32、darwin）跳过 bundle；WSL 加载。
+- 在运行中的 DSH 0.3.0-rc.2 Web 实例中通过 HMR 加载，写入 Windows 缓存 40 个文件（39 项清单 sha256 全部匹配）。
+- 实际 CUA 调用成功：`cua.getCapabilities()`、`cua.listApps()`；用户授权后对记事本完成窗口选择、截图与文本输入 `hello from DSH on WSL`。
+
+### Notes
+
+- 非官方 WSL 组合，依赖上游 `@deepseek-ai/dsh-cua-windows` 的 WSL 准备流程与 `dsh-web-app` 的行 id；DSH/helper 升级后需要重新核对，详见 README 的“上游依赖与维护点”。
+- 当前随附 helper 仅覆盖 Windows x64。

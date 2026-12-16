@@ -1,0 +1,81 @@
+# dsh-cua-wsl test log — 2026-12-16
+
+## node:test (plugin unit tests)
+$ cd plugins/dsh-cua-wsl && ../../cache/node/bin/node --test test/*.test.mjs
+✔ isWsl mirrors WSL detection facts (0.616408ms)
+✔ parseWindowsPreparation validates the PowerShell query result (0.686801ms)
+✔ helperSourceDirectory selects the shipped architecture payload (0.117693ms)
+✔ inspectHelperSource verifies manifest and lists every payload file (16.853396ms)
+✔ inspectHelperSource rejects mismatched and missing payload files (11.865194ms)
+✔ prepareHelperCache copies the whole payload, including nested files, and is idempotent (19.295732ms)
+✔ prepareHelperCache repairs missing or corrupted cache files and ignores runtime logs (17.939857ms)
+✔ a changed helper executable populates a new digest directory and leaves the old one intact (17.217435ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129.799155
+
+## real payload seed/idempotence in workspace cache
+first {"created":true,"reused":false,"fileCount":40,"digest":"88ec116ee1d9a4d8690d9acc09cd06139d38810412daafa489598313398836c1"}
+second {"created":false,"reused":true,"repaired":[],"fileCount":40}
+logPreserved runtime log marker
+exeMode 755
+
+## bundle platforms gate (dsh-app-boot assertBundlePlatform)
+wsl env marker + linux: LOAD
+wsl kernel marker only: LOAD
+ordinary linux: SKIP (UnsupportedBundlePlatformError)
+win32 with markers: SKIP (UnsupportedBundlePlatformError)
+darwin: SKIP (UnsupportedBundlePlatformError)
+
+## profile dump-config warnings check
+web dump-config exit=0 stderrBytes=0
+835:- id: ui-cua
+836-  name: '@deepseek-ai/dsh-cua'
+837-  disabled: false
+838-  config:
+839-    enabled: true
+840-- id: cua-runtime
+841-  name: '@deepseek-ai/dsh-cua/runtime-group'
+--
+855:    - id: cua-windows
+856-      name: '@deepseek-ai/dsh-cua-windows'
+857-      inject:
+858-        - cuaEnabled
+859-        - cuaWslHelper
+860-      disabled: false
+861-      config:
+--
+1527:- id: cua-wsl-helper
+1528-  name: dsh-cua-wsl
+1529-  disabled: !!js process.platform !== 'linux'
+1530-# == dsh-better-sidebar
+1531-- id: better-sidebar
+1532-  name: dsh-better-sidebar
+1533-  disabled: !!js "[...ctx.loader.entries()].some((e) => e.options.name ===
+
+## live cache evidence (read-only; seeded by the running DSH instance via profile HMR)
+helperFilesExcludingLog=40
+{"manifestEntries":39,"ok":39,"bad":[]}
+helperLogTail:
+  Startup logged by helper (PID redacted)
+  Shared server started (PID redacted)
+
+## 用户侧应用级冒烟（用户授权，2026-12-16 22:22 左右）
+- 在 Web 会话中通过 CUA 选择记事本、截图并输入文本。
+- 用户提供的截图显示记事本窗口正文为 "hello from DSH on WSL"（状态栏 21 个字符，UTF-8）。
+- 应用授权、窗口选择、截图、文本输入均成功；未记录其他桌面内容。
+
+## 独立仓库元数据与打包检查（2026-12-16）
+- node --check lib/*.js test/*.mjs：通过。
+- JSON 解析 package.json、locale/en.json、locale/zh.json：通过。
+- readPluginMeta（@deepseek-ai/dsh-app-boot）解析本地链接包：返回 en/zh title 与 description，icon 解析为 data:image/svg+xml;base64,...，无 error 字段。
+- npm pack --dry-run --json：dsh-cua-wsl@0.1.0，12 个文件：
+  CHANGELOG.md, LICENSE, README.md, cordis.patch.yml,
+  docs/validation-2026-12-16.log, docs/validation-2026-12-16.md,
+  icon.svg, lib/helper-cache.js, lib/index.js,
+  locale/en.json, locale/zh.json, package.json

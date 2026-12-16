@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL 自动电脑操作（Windows helper）",
+    "description": "在 WSL 宿主机上启用内置 Windows 自动电脑操作：把 Windows 原生 helper 预置到 %LOCALAPPDATA%\\DeepSeekHarness\\cua 下按 exe 的 sha256 命名的缓存目录，并让 cua-windows provider 等到缓存就绪。仅在 WSL 生效，依赖 Windows interop、powershell.exe 与 wslpath；应用访问和系统键鼠输入仍由内置授权流程显式确认。"
+  }
+}
