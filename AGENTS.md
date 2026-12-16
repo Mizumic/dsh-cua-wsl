@@ -66,7 +66,7 @@ npm pack --dry-run
 每次修改按以下顺序执行：
 
 1. 只在本仓库修改，运行本地测试/检查（`npm test`、`node --check`、涉及打包时 `npm pack --dry-run`，以及路径/凭据脱敏扫描）；
-2. 检查 `git diff` 与 `git status`，在本地提交 git（清晰的 commit message；不要提交临时文件或敏感信息）；
+2. 检查 `git diff` 与 `git status`；按第 5 节为本批改动确定并更新版本号（`package.json.version` 与 `CHANGELOG.md`），同一批改动一起提交并打 `vX.Y.Z` tag（清晰的 commit message；不要提交临时文件或敏感信息）；
 3. 将仓库工作树同步到部署副本（排除 `.git`），例如：
 
    ```sh
@@ -74,17 +74,17 @@ npm pack --dry-run
    ```
 
 4. 在部署环境复核（至少 `dsh --profile web --dump-config` 无告警；按需按上节做真实 WSL/Windows 冒烟）。不要重启或终止用户的生产实例，除非用户明确要求；
-5. 本仓库作为 GitHub 公开备份，提交后可推送当前分支到已配置的 `origin`；如推送失败，不要强推，记录原因并告知用户。
+5. 本仓库作为 GitHub 公开备份，按批把当前分支与对应版本 tag 推送到已配置的 `origin`；如推送失败，不要强推，记录原因并告知用户。
 
 如果发现部署副本被直接改动，把改动回迁到本仓库并提交，再用仓库覆盖同步。修改插件 manifest 的 DSH 兼容范围前，先核对实际运行的 DSH 版本并用真实 DSH 启动或 `--dump-config` 验证。
 
 ## 5. 版本与发布
 
-- 版本遵循 SemVer：破坏性行为、上游兼容范围变化 → 升 minor 或 major（0.x 阶段仍以 CHANGELOG 说明）；兼容修复/文档 → patch。
-- 每次修改把用户可见变化记入 `CHANGELOG.md` 的 `Unreleased`；准备发布时再确定 SemVer、更新 `package.json.version`、把 `Unreleased` 归入新版本并打 tag。日常修复/文档提交不强制每次改版本号。
+- 版本号遵循 SemVer `X.Y.Z`：MAJOR 为不兼容/破坏性变更；MINOR 为向后兼容的新功能或兼容范围扩展；PATCH 为向后兼容的缺陷修复、安全加固、文档/流程等小改动。
+- **每次对外更新都要有版本号变更**：同一批改动先在本仓库完成改造与测试，再一次性更新 `package.json.version`、在 `CHANGELOG.md` 顶部新增 `## [X.Y.Z] - YYYY-MM-DD` 条目、提交并打 `vX.Y.Z` tag，然后推送该分支与 tag。不要在同一版本号下持续累积多批未发布改动，也不要只更新文档而忘记升版本。
 - `engines.dsh` 使用当前验证版本为下界并保留 prerelease（例如 `>=0.3.0-rc.2 <0.4.0-0`）；不要把未验证的 DSH 版本写进兼容范围。
-- 发布前检查：`npm test`、`node --check`、`npm pack --dry-run` 核对文件清单、路径/密钥审计（扫描用户主目录绝对路径与凭据特征）、`git status` 干净；提交并创建 `vX.Y.Z` tag 需用户确认是否推送。
-- `git push`、创建 GitHub 仓库、`npm publish` 只在用户明确要求时执行。
+- 发布前检查：`npm test`、`node --check`、`npm pack --dry-run` 核对版本与文件清单、路径/密钥审计（扫描用户主目录绝对路径与凭据特征）、`git status` 干净、`CHANGELOG` 与 `package.json.version` 一致。
+- 按批推送到已配置的 `origin`（本仓库作为 GitHub 公开备份）；`npm publish`、创建其他公开仓库或发布 release 需用户明确要求；不得强推或改写已发布历史。
 
 ## 6. 上游升级核对点
 

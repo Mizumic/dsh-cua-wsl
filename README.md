@@ -168,14 +168,15 @@ node --check lib/*.js test/*.mjs
 本仓库是唯一真实源；DSH 树内的部署副本（如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`）只是镜像，不要直接修改。每次修改流程：
 
 1. 在本仓库修改并运行测试/检查；
-2. `git add` 与 `git commit`（本仓库配置了 GitHub 公开备份，可推送到 `origin`）；
-3. 把仓库工作树同步到部署副本（排除 `.git`）：
+2. 按本批改动更新版本号与 `CHANGELOG.md`（见 [AGENTS.md](AGENTS.md) 版本规则），提交并打 `vX.Y.Z` tag；
+3. 把当前分支与版本 tag 推送到 `origin`（同一批改动一起推送）；
+4. 把仓库工作树同步到部署副本（排除 `.git`）：
 
    ```sh
    rsync -a --delete --exclude .git ./ <DSH_VERSION_TREE>/plugins/dsh-cua-wsl/
    ```
 
-4. 在部署环境复核（`dsh --profile web --dump-config`，必要时做真实 WSL/Windows 冒烟）。
+5. 在部署环境复核（`dsh --profile web --dump-config`，必要时做真实 WSL/Windows 冒烟）。
 
 ## 上游依赖与维护点
 

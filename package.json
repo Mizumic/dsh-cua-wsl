@@ -1,6 +1,6 @@
 {
   "name": "dsh-cua-wsl",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Enable the built-in Windows Computer Use provider on a WSL DSH host by prepopulating its multi-file native helper cache from WSL.",
   "keywords": [
     "deepseek-harness",
