@@ -2,6 +2,12 @@
 
 本项目的显著变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] - 2026-12-16
+
+### Added
+
+- README 新增独立的「给 Agent」介绍与「给 Agent 的一键命令」：说明 Agent 安装/启用/验证本插件的步骤、安全边界与复制即可发送的提示词。
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
