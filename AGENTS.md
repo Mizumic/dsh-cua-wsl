@@ -81,7 +81,7 @@ npm pack --dry-run
 ## 5. 版本与发布
 
 - 版本遵循 SemVer：破坏性行为、上游兼容范围变化 → 升 minor 或 major（0.x 阶段仍以 CHANGELOG 说明）；兼容修复/文档 → patch。
-- 代码/行为/兼容性变更同步更新 `CHANGELOG.md` 与 `package.json.version`；纯文档或流程变更记录在 `CHANGELOG.md` 的 `Unreleased` 即可，不强制改版本号。
+- 每次修改把用户可见变化记入 `CHANGELOG.md` 的 `Unreleased`；准备发布时再确定 SemVer、更新 `package.json.version`、把 `Unreleased` 归入新版本并打 tag。日常修复/文档提交不强制每次改版本号。
 - `engines.dsh` 使用当前验证版本为下界并保留 prerelease（例如 `>=0.3.0-rc.2 <0.4.0-0`）；不要把未验证的 DSH 版本写进兼容范围。
 - 发布前检查：`npm test`、`node --check`、`npm pack --dry-run` 核对文件清单、路径/密钥审计（扫描用户主目录绝对路径与凭据特征）、`git status` 干净；提交并创建 `vX.Y.Z` tag 需用户确认是否推送。
 - `git push`、创建 GitHub 仓库、`npm publish` 只在用户明确要求时执行。
