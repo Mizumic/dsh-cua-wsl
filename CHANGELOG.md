@@ -2,6 +2,17 @@
 
 本项目的显著变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.4] - 2026-12-17
+
+### Changed
+
+- 公开 README 重写为面向外部用户的通用安装指南：使用 `$HOME` / `PLUGIN_DIR` / `<web-profile>` 等通用占位符，通过 DSH `plugin_manager` 或 Web **插件 → 添加插件 → 本地目录** 安装，不依赖特定版本树、主目录或 profile 布局；移除本机默认模型与缓存 hash 等环境信息，并修正“用户 / Agent / 当前 DSH 实例”等身份与对象措辞。
+
+### Removed
+
+- 公开 README 删除尚未可用的「从 npm 安装」小节。
+- 内部维护约定不再随公开仓库发布：移除公开 README 中的「仓库与部署副本」小节；本地 `AGENTS.md` 保留但加入 `.gitignore`，后续版本不再跟踪。
+
 ## [0.1.3] - 2026-12-16
 
 ### Changed

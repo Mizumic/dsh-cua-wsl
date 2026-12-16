@@ -46,16 +46,28 @@ DSH 0.3.0-rc.2 的 `dsh-web-app` bundle 已内置 CUA 行（`@deepseek-ai/dsh-we
 
 ### 给 Agent
 
-如果你是被要求安装、启用或验证本插件的 DSH Agent，先读这一节：
+如果你是被用户要求安装、启用或验证本插件的 DSH Agent，先读这一节。以下步骤面向任意 WSL 上的 DSH 环境，不依赖某个特定的版本树、用户主目录或插件目录结构：
 
 - **目标**：在 WSL 中的 DSH Web profile 启用内置 Windows CUA，并确认 helper 缓存正常。**不要**修改 DSH `runtime/`，**不要**在 Windows 安装 Node/DSH/Python，**不要**绕过应用授权或系统键鼠开关。
-- **前置检查**：确认 Host 是 WSL（`uname -r` 含 `microsoft` 或存在 `WSL_DISTRO_NAME`/`WSL_INTEROP`）、DSH 版本满足上方[兼容性](#兼容性)、`powershell.exe` 与 `wslpath` 可用、DSH runtime 中存在 `@deepseek-ai/dsh-cua-windows`。不满足就先报告，不要猜测或改用安装 Windows DSH 的方案。
-- **安装**：优先用 DSH 插件管理器安装本仓库目录（`plugin_manager install_bundle('<本仓库绝对路径>')`，或 Web 插件页“添加插件 → 本地目录”）。无法使用时按本节下方的手动步骤配置相对 `link:`。如果你要修改本仓库：按 [AGENTS.md](AGENTS.md) 先测试、更新版本号与 `CHANGELOG.md`、提交并打 `vX.Y.Z` tag，再推送到 `origin` 并同步部署副本；部署副本只是镜像，不要直接改它。
+- **前置检查**：确认 Host 是 WSL（`uname -r` 含 `microsoft` 或存在 `WSL_DISTRO_NAME`/`WSL_INTEROP`）、DSH 版本满足上方[兼容性](#兼容性)、`powershell.exe` 与 `wslpath` 可在 WSL 中运行、当前 DSH 安装中存在 `@deepseek-ai/dsh-cua-windows`（`dsh-web-app` 已依赖）。任一条件不满足就先报告，不要猜测，也不要改为在 Windows 安装 Node/DSH/Python。
+- **获取本插件**：克隆到本机任意合适的目录（不要修改 DSH 安装目录中的 runtime 包），例如：
+
+  ```sh
+  mkdir -p "$HOME/dsh-plugins"
+  git clone https://github.com/Mizumic/dsh-cua-wsl.git "$HOME/dsh-plugins/dsh-cua-wsl"
+  PLUGIN_DIR="$HOME/dsh-plugins/dsh-cua-wsl"
+  ```
+
+  若已有本仓库的本地目录，直接把 `PLUGIN_DIR` 设为其绝对路径。
+- **安装并启用**（二选一，优先第一种）：
+  1. 当前会话有 DSH 的 `plugin_manager` 工具：调用 `plugin_manager`，`action: "install_bundle"`，`target: "<PLUGIN_DIR 的绝对路径>"`。它会为当前 profile 安装依赖并启用 `dsh-cua-wsl` bundle；检查返回的 `application` / `warnings`，若不是 `applied` 则按 `nextStep` 处理并报告。
+  2. 没有 `plugin_manager` 工具：请用户打开 DSH Web 的 **插件 → 添加插件 → 本地目录**，选择 `<PLUGIN_DIR>`，再确认 `dsh-cua-wsl` bundle 已启用。
+  - 不要手工修改 DSH 安装目录中的 runtime 包；若当前 profile 未启用 HMR，需用户同意后重启或重载 DSH。
 - **验证**（优先只读）：
-  1. 在仓库运行 `node --test test/*.test.mjs`（全部通过）与 `node --check lib/*.js test/*.mjs`；
-  2. 用 `dsh --profile web --dump-config` 确认 exit 0 且 stderr 为空：`ui-cua` 为 `disabled: false` / `enabled: true`，`cua-windows` 位于 `cua-runtime` group 内且 `disabled: false`、`inject` 包含 `cuaWslHelper`，`cua-wsl-helper` 行存在；
-  3. 只有在用户明确确认后才重启或重载 DSH；不要重启、终止正在运行的生产实例；
-  4. 激活后调用 `cua.getCapabilities()` 应返回 `platform: 'windows'`，`cua.listApps()` 可用；检查 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\` 下有 40 个 helper 文件且 `cua-helper.json` 的 39 个文件 sha256 匹配，`dsh-cua-windows.log` 出现新的启动记录；
+  1. 在 `PLUGIN_DIR` 运行 `node --test test/*.test.mjs`（全部通过）与 `node --check lib/*.js test/*.mjs`；
+  2. 对当前 Web profile 运行 `dsh --profile <web-profile> --dump-config`（profile 名以本机为准，DSH 默认模板通常是 `web`），确认 exit 0 且 stderr 为空：`ui-cua` 为 `disabled: false` / `enabled: true`，`cua-windows` 位于 `cua-runtime` group 内且 `disabled: false`、`inject` 包含 `cuaWslHelper`，`cua-wsl-helper` 行存在；
+  3. 只有在用户明确确认后才重启或重载 DSH；不要擅自重启或终止用户正在运行的 DSH 实例；
+  4. 激活后调用 `cua.getCapabilities()` 应返回 `platform: 'windows'`，`cua.listApps()` 可用；在 WSL 中用 `powershell.exe` 查询 `LocalApplicationData` 并经 `wslpath` 定位 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\`，确认有 40 个 helper 文件且 `cua-helper.json` 的 39 个文件 sha256 匹配，`dsh-cua-windows.log` 出现新的启动记录；
   5. 应用选择、截图、点击/输入等需要用户授权；首次选择应用会弹出授权卡片，由用户确认。不要自动打开“允许请求使用系统鼠标和键盘”。
 - **失败处理**：按下方[排障](#排障)检查；仍无法继续时报告具体错误与证据，不要静默修改 `runtime/` 或改成安装 Windows DSH。
 
@@ -64,59 +76,44 @@ DSH 0.3.0-rc.2 的 `dsh-web-app` bundle 已内置 CUA 行（`@deepseek-ai/dsh-we
 把下面这段直接复制发给 DSH Agent（Agent 需要能访问 GitHub 或本仓库目录）：
 
 ```text
-请按 https://github.com/Mizumic/dsh-cua-wsl 的 README「给 Agent」一节，把 dsh-cua-wsl 安装并启用为当前 WSL 上 DSH Web profile 的本地 bundle，然后按其中的验证清单确认 CUA 可用并汇报结果。先阅读 README、AGENTS.md 与排障说明；不要修改 DSH runtime，不要在 Windows 安装 Node/DSH/Python，不要绕过应用授权或系统键鼠开关，未经我确认不要重启或终止正在运行的生产实例。
+请按 https://github.com/Mizumic/dsh-cua-wsl 的 README「给 Agent」一节，先检查当前电脑是否满足 WSL/DSH/Windows interop 前提，再把 dsh-cua-wsl 克隆到本地并通过 DSH 插件管理器安装并启用为当前 DSH Web profile 的 bundle，最后按验证清单确认内置 Windows CUA 可用并汇报结果。不要修改 DSH runtime，不要在 Windows 安装 Node/DSH/Python，不要绕过应用授权或系统键鼠开关，未经我确认不要擅自重启或终止我当前运行的 DSH 实例。
 ```
 
-### 从本地目录（当前推荐）
+### 从本地目录
 
-在 Web 的“插件”页选择“添加插件/本地目录”，指向本仓库目录，由 DSH 插件管理器完成 profile 依赖与 bundle 选择。无需构建，无需安装依赖。
+1. 将仓库获取到任意本地目录（不要放进 DSH 安装目录的 runtime 内），例如：
 
-也可以按 DSH profile 的本地 link 方式手动接入（本项目最初的部署方式）：
-
-1. 把仓库目录放到 DSH 版本树内，例如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`；
-2. 在 `$DSH_HOME/profiles/web/package.json` 中增加依赖：
-
-   ```json
-   "dsh-cua-wsl": "link:../../../plugins/dsh-cua-wsl"
+   ```sh
+   mkdir -p "$HOME/dsh-plugins"
+   git clone https://github.com/Mizumic/dsh-cua-wsl.git "$HOME/dsh-plugins/dsh-cua-wsl"
    ```
 
-3. 把 `"dsh-cua-wsl"` 加入 `dsh.profile.bundles`，建议紧跟 `"@deepseek-ai/dsh-web-app"` 之后，以便覆盖内置 CUA 行；
-4. 在 `home/profiles/web/node_modules/dsh-cua-wsl` 建立指向 `../../../../plugins/dsh-cua-wsl` 的相对 symlink，并在 `pnpm-lock.yaml` 中加入同样的 `link:` importer 条目（如果不用 pnpm，可跳过这一步并让插件管理器处理依赖）；
-5. 确保 DSH 安装中存在 `@deepseek-ai/dsh-cua-windows`（`dsh-web-app` 已依赖）；本插件把它声明为 peer 依赖，通过 DSH profile 的 runtime resolution 解析。
+2. 在 DSH Web 中打开 **插件 → 添加插件 → 本地目录**，选择该目录；或在 DSH 会话中让 Agent 用 `plugin_manager` 的 `install_bundle` 安装其绝对路径。插件管理器会处理当前 profile 的依赖、bundle 选择与锁文件，无需构建或安装依赖。
+3. 若当前 profile 没有启用 HMR，需要由用户重启或重载 DSH；确认插件页中 `dsh-cua-wsl` bundle 已启用。
 
-### 从 npm 安装（发布到 registry 后）
-
-```sh
-dsh plugin --profile web add dsh-cua-wsl
-```
-
-或在 Web 插件页搜索安装。安装后确认 `dsh-cua-wsl` bundle 处于启用状态；profile 若已运行且启用了 `dsh-hmr`，变更会自动热重载，否则由用户重启 DSH。
-
-首次加载后日志应出现一行：
+DSH 启动日志或终端中首次加载后应出现一行：
 
 ```text
-dsh-cua-wsl: Windows CUA helper cache created|reused|repaired (40 files, helper sha256 88ec116e…)
+dsh-cua-wsl: Windows CUA helper cache created|reused|repaired (40 files, helper sha256 …)
 ```
 
 ### 停用与卸载
 
-- **临时停用 CUA**（保留插件）：在 `home/profiles/web/cordis.patch.yml` 中覆盖 `ui-cua` 的 `config.enabled: false`，`cuaEnabled` 消失后 provider 行会卸载。
-- **移除插件**：在插件页关闭/卸载 `dsh-cua-wsl`，或从 profile 的 `package.json` 依赖与 `dsh.profile.bundles` 中移除并重建 symlink/lockfile。
+- **临时停用 CUA**（保留插件）：在当前 Web profile 的 `cordis.patch.yml` 中覆盖 `ui-cua` 的 `config.enabled: false`，`cuaEnabled` 消失后 provider 行会卸载。
+- **移除插件**：在插件页关闭/卸载 `dsh-cua-wsl`，或通过 `plugin_manager` 移除该 bundle。
 - **清理 Windows 缓存**（可选）：确认没有 DSH/helper 进程使用后，手动删除 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\`。helper 升级后旧 sha256 目录不会自动删除，避免影响仍在运行的旧实例。
 
 ## 平台与前提
 
 - **仅 WSL（Linux 进程）生效**：bundle 在 `package.json` 声明 `dsh.bundle.platforms: ["wsl"]`，`dsh-app-boot` 在非 WSL Host 会跳过整个 bundle 配置层（其他平台保持原样：macOS/Windows 用内置 provider，普通 Linux 不启用 CUA）。
 - WSL 中 Windows interop 可用：`powershell.exe`、`wslpath` 在 `PATH` 中；`WSLInterop` 可用；当前 shell 里 `WSL_DISTRO_NAME`/`WSL_INTEROP` 或内核 `microsoft` 标记至少有一个（插件与 `dsh-native-command` 的 `isWsl()` 判定一致）。
-- 当前安装包只随附 **win-x64** helper。WSL 跑在 Windows ARM64 上时 `native/bin/win-arm64` 不存在，插件会给出“读不到 helper manifest”的错误；需要上游发布 ARM64 payload 或另行指定 helperPath。
+- 当前 helper payload 只随附 **win-x64**。WSL 跑在 Windows ARM64 上时 `native/bin/win-arm64` 不存在，插件会给出“读不到 helper manifest”的错误；需要上游发布 ARM64 payload 或另行指定 helperPath。
 - Windows 侧无需 Node、DSH、Desktop；只写入 `%LOCALAPPDATA%\DeepSeekHarness\cua\<sha256>\` 目录。
+- 当前 DSH 安装中需存在 `@deepseek-ai/dsh-cua-windows`（`dsh-web-app` 已依赖）；本插件把它声明为 peer 依赖，通过 DSH profile 的 runtime resolution 解析。
 
 ## 模型要求
 
-CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarget` 时，DSH 会向 `llm.resolveModelInfo()` 查询：
-
-- 已核对安装的 `@earendil-works/pi-ai` 目录中 `opencode-go/deepseek-v4.1-flash` 的 `input` 为 `["text","image"]`（profile 的 `llm-pi-ai` 只覆盖 `id`/`name` 时仍继承目录值），因此该默认路由可收图；
-- 若切换到只声明 `text` 的模型，截图会返回 `MODEL_DOES_NOT_SUPPORT_IMAGES`。此时请换用图片模型，或在 profile 的 `cordis.patch.yml` 中为 `cua-windows` 行设置固定截图目标（会替换该行 config，需重述需要保留的字段）：
+CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarget` 时，DSH 会向 `llm.resolveModelInfo()` 查询并检查 `inputModalities` 是否包含 `image`。若当前 provider/model 路由未声明图片输入，截图会返回 `MODEL_DOES_NOT_SUPPORT_IMAGES`；此时请换用支持图片输入的模型，或在当前 Web profile 的 `cordis.patch.yml` 中为 `cua-windows` 行设置固定截图目标（会替换该行 config，需重述需要保留的字段）：
 
 ```yaml
 - id: cua-windows
@@ -151,7 +148,7 @@ CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarg
     graceMs: 3000                         # 子进程终止宽限
 ```
 
-在 `home/profiles/web/cordis.patch.yml` 中覆盖该行即可；不要写死本机用户目录路径。
+在当前 Web profile 的 `cordis.patch.yml`（通常是 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`）中覆盖该行即可；不要写死本机用户目录路径。
 
 ## 排障
 
@@ -162,7 +159,7 @@ CUA 截图需要当前模型路由声明图片输入。未配置 `screenshotTarg
    wslpath -u "$(powershell.exe -NoProfile -NonInteractive -Command "[Environment]::GetFolderPath('LocalApplicationData')" | tr -d '\r')"
    ```
 
-2. 检查缓存目录：`<cache>/<sha256>/` 下应有 40 个 helper 文件（运行时还会多出 `dsh-cua-windows.log`），`cua-helper.json` 的 39 个文件 sha256 全部匹配；
+2. 检查缓存目录（`<cache>` 即 `%LOCALAPPDATA%\DeepSeekHarness\cua`）：`<cache>/<sha256>/` 下应有 40 个 helper 文件（运行时还会多出 `dsh-cua-windows.log`），`cua-helper.json` 的 39 个文件 sha256 全部匹配；
 3. 若 helper 已启动但操作失败，查看同目录 `dsh-cua-windows.log`；
 4. 若启动日志报 `cannot read helper manifest`，检查 `@deepseek-ai/dsh-cua-windows/native/bin/win-<arch>/` 是否随包完整安装；
 5. 若报 WSL 查询失败，检查 `powershell.exe` 是否在 `PATH`、WSL 是否禁用 interop、PowerShell 执行策略是否阻止命令。
@@ -184,22 +181,7 @@ node --test test/*.test.mjs
 node --check lib/*.js test/*.mjs
 ```
 
-测试不调用 Windows，只覆盖 WSL 检测、查询结果校验、清单/严格文件集验证、symlink 防护、缓存首次复制/幂等复用/损坏修复/哈希变化、中止信号等纯逻辑。完整环境（Windows interop、真实 DSH）的验证步骤见 [AGENTS.md](AGENTS.md) 与 [docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)。
-
-## 仓库与部署副本
-
-本仓库是唯一真实源；DSH 树内的部署副本（如 `<DSH_VERSION_TREE>/plugins/dsh-cua-wsl`）只是镜像，不要直接修改。每次修改流程：
-
-1. 在本仓库修改并运行测试/检查；
-2. 按本批改动更新版本号与 `CHANGELOG.md`（见 [AGENTS.md](AGENTS.md) 版本规则），提交并打 `vX.Y.Z` tag；
-3. 把当前分支与版本 tag 推送到 `origin`（同一批改动一起推送）；
-4. 把仓库工作树同步到部署副本（排除 `.git`）：
-
-   ```sh
-   rsync -a --delete --exclude .git ./ <DSH_VERSION_TREE>/plugins/dsh-cua-wsl/
-   ```
-
-5. 在部署环境复核（`dsh --profile web --dump-config`，必要时做真实 WSL/Windows 冒烟）。
+测试不调用 Windows，只覆盖 WSL 检测、查询结果校验、清单/严格文件集验证、symlink 防护、缓存首次复制/幂等复用/损坏修复/哈希变化、中止信号等纯逻辑。完整环境（Windows interop、真实 DSH）的验证步骤见 [docs/validation-2026-12-16.md](docs/validation-2026-12-16.md)。
 
 ## 上游依赖与维护点
 
