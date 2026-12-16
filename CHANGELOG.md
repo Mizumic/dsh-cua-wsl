@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `docs/RELATED.md`：先界定本项目“WSL 启用内置 CUA provider + helper-only 缓存预置”的定位，再按重合度整理 DSH 生态中相关项目与可借鉴点，并在 README 增加入口。
+
 ### Changed
 
 - 文档补充“后台操作 / 不抢操作”的边界说明：默认窗口级 UIA/PostMessage 不移动真实指针、不抢焦点，但系统输入（`useSystemInput`）、激活/显示/启动动作可能影响前台，且这不是 WSL 本身的隔离。

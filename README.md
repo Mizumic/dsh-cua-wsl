@@ -173,6 +173,8 @@ node --check lib/*.js test/*.mjs
 
 ## 上游依赖与维护点
 
+与本项目目标相近的 DSH 生态项目、重合度与可借鉴点见 [docs/RELATED.md](docs/RELATED.md)。
+
 这个插件依赖 0.3.0-rc.2 的几个上游事实，升级后需要重新核对：
 
 - `dsh-web-app/cua.patch.yml` 中的行 id 与结构：`ui-cua`、`cua-runtime` group 的子行 `cua-provider-registry` / `cua-windows`，以及 `inject: [cuaEnabled]` 的 group 过滤行为；
